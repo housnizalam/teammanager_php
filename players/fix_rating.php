@@ -122,5 +122,5 @@ $con->close();
 // RATING FIX - Redirect to Players
 // ============================================
 
-header('Location: index.php');
+header('Location: /teammanager/players/index.php');
 exit;

@@ -1,3 +1,30 @@
+<?php
+
+// ============================================
+// SEASON MANAGEMENT - Current State
+// ============================================
+
+require_once __DIR__ . "/helpers/db.php";
+
+$result = $con->query("
+    SELECT current_season, phase
+    FROM season_control
+    WHERE id = 1
+");
+
+$seasonState = $result->fetch_assoc();
+$result->close();
+
+if (!$seasonState) {
+    exit("Season state is not initialized.");
+}
+
+$isPlaying = $seasonState["phase"] === "playing";
+
+$con->close();
+
+?>
+
 <!DOCTYPE html>
 <html lang="de">
 
@@ -64,16 +91,78 @@
 
             </div>
 
+            <!-- ============================================
+     SEASON MANAGEMENT - Status and Action
+     ============================================ -->
+
             <h2>Season Management</h2>
 
-            <form action="season/end_season.php" method="post"
-                onsubmit="return confirm('Are you sure you want to end the season? All current statistics will be archived and reset.');">
+            <div class="app-panel">
 
-                <button type="submit" name="end_season" value="yes">
-                    End Season
-                </button>
+                <h3>
+                    Season <?= (int)$seasonState["current_season"] ?>
+                </h3>
 
-            </form>
+                <p>
+                    Current Mode:
+                    <strong>
+                        <?= $isPlaying
+                            ? "Playing Mode"
+                            : "Preparing Mode" ?>
+                    </strong>
+                </p>
+
+                <?php if ($isPlaying): ?>
+
+                    <form
+                        action="season/end_season.php"
+                        method="POST"
+                        onsubmit="return confirm('Are you sure you want to end the season?');">
+
+                        <button type="submit"
+                            name="end_season"
+                            value="yes">
+                            End Season
+                        </button>
+
+                    </form>
+
+                <?php else: ?>
+
+                    <form
+                        action="season/start_season.php"
+                        method="POST"
+                        onsubmit="return confirm('Start the new season?');">
+
+                        <button type="submit"
+                            name="start_season"
+                            value="yes">
+                            Start Season
+                        </button>
+
+                    </form>
+
+                <?php endif; ?>
+
+            </div>
+
+            <!-- ============================================
+     CAREER MODE - Navigation
+     ============================================ -->
+
+            <h2>Career Mode</h2>
+
+            <div class="app-panel">
+
+                <p>
+                    Create and manage your own football club.
+                </p>
+
+                <a href="career/index.php" class="app-button">
+                    Open Career Mode
+                </a>
+
+            </div>
 
             <div class="app-panel">
 

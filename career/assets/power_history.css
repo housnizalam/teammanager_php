@@ -1,0 +1,42 @@
+
+/* ============================================
+   CAREER POWER HISTORY - Chart
+============================================ */
+
+.career-power-history {
+    margin-top: 24px;
+}
+
+.career-power-history__scroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.career-power-history svg {
+    display: block;
+    width: 100%;
+    min-width: 500px;
+    height: auto;
+    font-family: inherit;
+    font-size: 13px;
+    fill: currentColor;
+}
+
+.career-power-history__axis {
+    stroke: var(--border-color, #b8c2cc);
+    stroke-width: 1.5;
+}
+
+.career-power-history__line {
+    fill: none;
+    stroke: var(--primary-color, #2683db);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.career-power-history__point {
+    fill: var(--primary-color, #2683db);
+    stroke: var(--card-bg, #ffffff);
+    stroke-width: 2;
+}

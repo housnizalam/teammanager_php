@@ -1,0 +1,74 @@
+
+/* ============================================
+   CAREER PREPARATION - Financial Grid
+   ============================================ */
+
+.career-finance-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        2,
+        minmax(0, 1fr)
+    );
+    gap: 16px;
+}
+
+.career-finance-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    padding: 18px;
+    border: 1px solid var(--border-color, #334155);
+    border-radius: 10px;
+}
+
+.career-finance-item span {
+    font-size: 13px;
+    opacity: 0.75;
+}
+
+.career-finance-item strong {
+    font-size: 21px;
+}
+
+/* ============================================
+   CAREER PREPARATION - Status Messages
+   ============================================ */
+
+.career-finance-success {
+    color: #43c78a;
+}
+
+.career-finance-error {
+    color: #ff7777;
+}
+
+/* ============================================
+   CAREER PREPARATION - Responsive
+   ============================================ */
+
+@media (max-width: 700px) {
+    .career-finance-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ============================================
+   CAREER PLAYERS - Squad Table
+   ============================================ */
+
+.career-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.career-table-scroll .data-table {
+    width: 100%;
+    min-width: 900px;
+}
+
+.career-table-scroll td,
+.career-table-scroll th {
+    white-space: nowrap;
+}

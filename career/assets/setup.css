@@ -1,0 +1,90 @@
+/* ============================================
+   CAREER SETUP - Layout
+   ============================================ */
+
+.career-setup-section {
+    margin-bottom: 24px;
+}
+
+.career-setup-section h2 {
+    margin-top: 0;
+}
+
+.career-setup-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+/* ============================================
+   CAREER SETUP - Budget
+   ============================================ */
+
+.career-budget-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.career-budget-grid > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--border-color, #334155);
+    border-radius: 10px;
+}
+
+.career-budget-grid span {
+    font-size: 13px;
+    opacity: 0.75;
+}
+
+.career-budget-grid strong {
+    font-size: 20px;
+}
+
+.career-error {
+    color: #ff7777;
+}
+
+/* ============================================
+   CAREER SETUP - Player Table
+   ============================================ */
+
+.career-table-scroll {
+    overflow-x: auto;
+}
+
+.career-setup-table {
+    width: 100%;
+    min-width: 720px;
+}
+
+.career-setup-table input,
+.career-setup-table select {
+    width: 100%;
+    min-width: 75px;
+    box-sizing: border-box;
+}
+
+.career-player-name {
+    min-width: 160px !important;
+}
+
+.career-player-salary {
+    white-space: nowrap;
+}
+
+/* ============================================
+   CAREER SETUP - Responsive
+   ============================================ */
+
+@media (max-width: 700px) {
+    .career-budget-grid {
+        grid-template-columns: 1fr;
+    }
+}

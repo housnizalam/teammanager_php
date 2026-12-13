@@ -2,6 +2,10 @@
 <?php
 require_once __DIR__ . "/../helpers/db.php";
 require_once __DIR__ . "/../helpers/season_awards.php";
+require_once __DIR__ . "/../career/helpers/finance.php";
+require_once __DIR__ . "/../career/helpers/apply_development.php";
+require_once __DIR__ . "/../career/helpers/contract_expiration.php";
+require_once __DIR__ . "/../career/helpers/apply_academy.php";
 
 if (($_POST["end_season"] ?? "") != "yes") {
     exit("End Season was not confirmed.");
@@ -10,6 +14,25 @@ if (($_POST["end_season"] ?? "") != "yes") {
 
 try {
     $con->begin_transaction();
+    // ============================================
+    // END SEASON - Verify Playing Mode
+    // ============================================
+
+    $stateResult = $con->query("
+        SELECT current_season, phase
+        FROM season_control
+        WHERE id = 1
+        FOR UPDATE
+    ");
+
+    $seasonState = $stateResult->fetch_assoc();
+    $stateResult->close();
+
+    if (!$seasonState || $seasonState["phase"] !== "playing") {
+        throw new RuntimeException(
+            "End Season is only allowed in Playing Mode."
+        );
+    }
 
     // ============================================
     // END SEASON - Resolve current season
@@ -25,6 +48,12 @@ try {
         ->fetch_assoc()['current_season'];
 
     $seasonResult->free();
+
+    if ((int)$seasonState["current_season"] !== $currentSeason) {
+        throw new RuntimeException(
+            "Season state does not match the archive."
+        );
+    }
 
     // ============================================
     // END SEASON - Save Best XI and Awards
@@ -195,6 +224,103 @@ try {
 
     $teams->close();
 
+
+    // ============================================
+    // END SEASON - Career Revenue
+    // ============================================
+
+    // Read the career team's current-season points
+    // before team statistics are reset.
+
+    $careerResult = $con->query("
+        SELECT
+            c.id AS career_id,
+            t.points AS season_points
+        FROM career AS c
+        JOIN teams AS t
+            ON t.id = c.team_id
+        WHERE c.status = 'active'
+        LIMIT 1
+        FOR UPDATE
+    ");
+
+    $careerData = $careerResult->fetch_assoc();
+    $careerResult->free();
+
+    if ($careerData) {
+
+        $careerId = (int)$careerData['career_id'];
+        $seasonPoints = (int)$careerData['season_points'];
+
+        // Base revenue: 20 million euros.
+        // Additional revenue: 3 million per point.
+        $seasonRevenue = calculateCareerRevenue(
+            $seasonPoints
+        );
+
+        // ============================================
+        // END SEASON - Update Career Finances
+        // ============================================
+
+        $con->execute_query("
+            UPDATE career
+            SET balance = balance + ?,
+                last_season_points = ?
+            WHERE id = ?
+              AND status = 'active'
+        ", [
+            $seasonRevenue,
+            $seasonPoints,
+            $careerId
+        ]);
+
+        if ($con->affected_rows !== 1) {
+            throw new RuntimeException(
+                'Unable to update Career Mode revenue.'
+            );
+        }
+    }
+
+    // ============================================
+    // END SEASON - Career Player Development
+    // ============================================
+
+    // Player statistics and team archives have
+    // already been saved for the ending season.
+    //
+    // Only active Career Mode players are affected.
+
+    $developedPlayers = applyCareerDevelopment(
+        $con,
+        $currentSeason
+    );
+
+    // ============================================
+    // END SEASON - Career Contract Expiration
+    // ============================================
+
+    // Must run after player development and aging.
+    // Expired players are saved in departure history
+    // before being removed from the active squad.
+
+    $contractResults = applyCareerContractExpiration(
+        $con,
+        $currentSeason
+    );
+
+    // ============================================
+    // END SEASON - Career Youth Academy
+    // ============================================
+
+    // New academy players join the NEXT season.
+    // This must run after contract expiration.
+
+    $academyResults = applyCareerYouthAcademy(
+        $con,
+        $currentSeason + 1
+    );
+
+
     // 3. Aktuelle Statistiken zurücksetzen
 
     $con->query(
@@ -239,6 +365,18 @@ try {
         );
     }
 
+
+    // ============================================
+    // END SEASON - Enter Preparation Mode
+    // ============================================
+
+    $con->execute_query(
+        "UPDATE season_control
+         SET current_season = ?,
+             phase = 'preparation'
+         WHERE id = 1",
+        [$nextSeason]
+    );
 
     // Alle Änderungen speichern
     $con->commit();

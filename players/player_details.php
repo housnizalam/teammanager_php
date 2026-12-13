@@ -1,6 +1,11 @@
 <?php
 include __DIR__ . "/../helpers/db.php";
 require_once __DIR__ . "/../helpers/functions.php";
+// ============================================
+// PLAYER DETAILS - Career Power History
+// ============================================
+
+require_once __DIR__ . "/../career/helpers/power_history.php";
 
 $player_id = $_GET["player_id"] ?? 0;
 
@@ -35,6 +40,49 @@ while ($dsatz = $res->fetch_assoc()) {
 }
 
 $res->close();
+// ============================================
+// PLAYER DETAILS - Load Career History
+// ============================================
+
+$powerHistory = loadCareerPowerHistory(
+    $con,
+    (int)$player['id'],
+    (int)$player['team_id']
+);
+
+
+// ============================================
+// PLAYER DETAILS - Career Player Attributes
+// ============================================
+
+$careerPlayer = null;
+
+if ($powerHistory !== null) {
+
+    $careerResult = $con->execute_query("
+        SELECT
+            cp.nationality,
+            cp.power,
+            cp.annual_salary,
+            cp.contract_years
+        FROM career_players AS cp
+        JOIN players AS p
+            ON p.id = cp.player_id
+        JOIN career AS c
+            ON c.team_id = p.team_id
+        WHERE cp.player_id = ?
+          AND c.status = 'active'
+        LIMIT 1
+    ", [
+        (int)$player['id']
+    ]);
+
+    $careerPlayer = $careerResult->fetch_assoc();
+    $careerResult->free();
+}
+
+
+
 $con->close();
 ?>
 
@@ -46,6 +94,10 @@ $con->close();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Player Details</title>
     <link rel="stylesheet" href="../assets/css/style.css">
+    <!-- PLAYER DETAILS - Career Chart Styles -->
+    <link
+        rel="stylesheet"
+        href="../career/assets/power_history.css">
 </head>
 
 <body class="page-inner page-player-details">
@@ -290,6 +342,74 @@ $con->close();
                 </form>
 
             </section>
+
+
+            <!-- ============================================
+                 PLAYER DETAILS - Career Attributes
+            ============================================ -->
+
+            <?php if ($careerPlayer !== null): ?>
+
+                <section class="content-card player-info-section">
+
+                    <h2>Career Information</h2>
+
+                    <div class="player-info-grid">
+
+                        <div class="player-info-item">
+                            <label>Nationality</label>
+                            <strong>
+                                <?= htmlspecialchars(
+                                    $careerPlayer['nationality'] ?? 'Unknown',
+                                    ENT_QUOTES,
+                                    'UTF-8'
+                                ) ?>
+                            </strong>
+                        </div>
+
+                        <div class="player-info-item">
+                            <label>Power</label>
+                            <strong>
+                                <?= (int)$careerPlayer['power'] ?>
+                            </strong>
+                        </div>
+
+                        <div class="player-info-item">
+                            <label>Annual Salary</label>
+                            <strong>
+                                <?= number_format(
+                                    (float)$careerPlayer['annual_salary'],
+                                    0
+                                ) ?> €
+                            </strong>
+                        </div>
+
+                        <div class="player-info-item">
+                            <label>Contract Remaining</label>
+                            <strong>
+                                <?= (int)$careerPlayer['contract_years'] ?>
+                                years
+                            </strong>
+                        </div>
+
+                    </div>
+
+                </section>
+
+            <?php endif; ?>
+
+
+
+            <!-- ============================================
+                 PLAYER DETAILS - Career Power Chart
+            ============================================ -->
+
+            <?php if ($powerHistory !== null): ?>
+
+                <?php require __DIR__
+                    . "/../career/components/power_history_chart.php"; ?>
+
+            <?php endif; ?>
 
         </main>
 
